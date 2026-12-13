@@ -1,0 +1,17 @@
+Stubborn Dorks 1.1.0
+
+stubborn_dorks/       SDK package (sync/async clients, auth/account/community/chat,
+                      blog/wiki/language facades, wallet/users/media/moderation,
+                      transport, WebSocket, storage, checkpointed sync, models)
+tests/                Mock/local tests
+examples/             Basic, async, blog/wiki/language, and incremental sync examples
+docs/                 Feature matrix and APK research/verification guidance
+research/             APK string-analysis notes and protocol limitations
+README.md             Project overview, badges, setup, examples, API status
+LICENSE               MIT license
+SECURITY.md           Security reporting guidance
+CONTRIBUTING.md       Contribution guidance
+THIRD_PARTY_NOTICES.md Third-party provenance notices
+dist/                 Built Python wheel
+
+The original Stubborn Android bundle is not redistributed in this repository.

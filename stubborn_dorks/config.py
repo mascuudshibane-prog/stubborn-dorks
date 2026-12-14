@@ -1,9 +1,11 @@
 from __future__ import annotations
+
+from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Mapping
 
 DEFAULT_API_URL = "https://service.stubbornn.app"
 DEFAULT_WS_URL = "wss://ws.stubbornn.app/"
+
 
 @dataclass(slots=True)
 class ClientConfig:
@@ -12,6 +14,7 @@ class ClientConfig:
     Authentication header format is deliberately opt-in: the APK strings do not
     establish the Stubborn service's exact session header or token scheme.
     """
+
     api_url: str = DEFAULT_API_URL
     timeout: float = 30.0
     verify_ssl: bool = True
@@ -20,7 +23,7 @@ class ClientConfig:
     session_header: str | None = None
     session_prefix: str = ""
     session_field: str = "sid"
-    user_agent: str = "Stubborn Dorks/1.1.0"
+    user_agent: str = "Stubborn-Dorks/1.0.0"
 
     def __post_init__(self) -> None:
         self.api_url = self.api_url.rstrip("/")

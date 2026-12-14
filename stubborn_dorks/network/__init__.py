@@ -1,2 +1,3 @@
-from .transport import SyncTransport, AsyncTransport
-__all__ = ["SyncTransport", "AsyncTransport"]
+from .transport import AsyncTransport, SyncTransport
+
+__all__ = ["AsyncTransport", "SyncTransport"]

@@ -1,211 +1,376 @@
-<div align="center">
+# STUBBORN DORKS
 
-# stubborn dorks
+**A Powerful, Configurable Python SDK for the Stubborn Service API**
 
-**Python SDK for exploring and integrating with the Stubborn community service**
+Version `1.0.0` · Python `>=3.10` · MIT License
 
-[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![Tests](https://img.shields.io/badge/tests-mocked%20%2B%20local-success)](tests/)
-[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Telegram](https://img.shields.io/badge/Telegram-Join%20Channel-26A5E4?logo=telegram&logoColor=white)](https://t.me/Altdorks)
+[![Telegram Updates](https://img.shields.io/badge/Telegram-Updates-26A5E4?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/Altdorks)
+[![GitHub Repository](https://img.shields.io/badge/GitHub-Repository-B91C1C?style=for-the-badge&logo=github&logoColor=white)](https://github.com/mascuudshibane-prog/stubborn-dorks)
+[![Latest Release](https://img.shields.io/badge/Latest-Release-991B1B?style=for-the-badge&logo=github&logoColor=white)](https://github.com/mascuudshibane-prog/stubborn-dorks/releases)
+[![Python Version](https://img.shields.io/badge/Python-3.10%2B-DC2626?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![License](https://img.shields.io/badge/License-MIT-B91C1C?style=for-the-badge&logo=opensourceinitiative&logoColor=white)](./LICENSE)
 
-[![Join Telegram](https://img.shields.io/badge/✈%20JOIN%20OUR%20TELEGRAM%20CHANNEL-@Altdorks-229ED9?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/Altdorks)
+[![Installation](https://img.shields.io/badge/Install-pip-991B1B?style=for-the-badge&logo=pypi&logoColor=white)](https://pypi.org/project/stubborn-dorks/)
+[![Documentation](https://img.shields.io/badge/API-Reference-B91C1C?style=for-the-badge&logo=readthedocs&logoColor=white)](./docs/API_REFERENCE.md)
+[![Issues](https://img.shields.io/badge/Issues-GitHub-DC2626?style=for-the-badge&logo=github&logoColor=white)](https://github.com/mascuudshibane-prog/stubborn-dorks/issues)
+[![Contributions](https://img.shields.io/badge/Contributing-Guide-991B1B?style=for-the-badge&logo=git&logoColor=white)](./CONTRIBUTING.md)
+[![Tests](https://img.shields.io/badge/Tests-Pytest-B91C1C?style=for-the-badge&logo=pytest&logoColor=white)](./tests/)
 
-</div>
+Stubborn Dorks is a Python SDK that provides synchronous and asynchronous HTTP clients, explicit endpoint configuration, authentication/session helpers, resource models, SQLite caching, and configurable account, community, chat, wallet, lottery, user, media, and moderation facades.
 
----
+The package deliberately separates **implemented SDK behavior** from **unverified service contracts**. Route strings discovered in an Android package are retained as candidates; they are not converted into assumed HTTP methods or live API calls.
 
-## Overview
+## Table of Contents
 
-`stubborn_dorks` is an extensible Python SDK for the Stubborn Android service observed in **Stubborn 7.0.33204**. It includes sync and async HTTP clients, explicit endpoint configuration, APK-observed route candidates, account/community/chat/wallet/blog facades, language helpers, a wiki adapter interface, WebSocket transport, SQLite caching, and checkpointed incremental synchronization.
+1. [Introduction](#introduction)
+2. [Features](#supported-features)
+3. [Supported Components](#supported-components)
+4. [Installation](#installation)
+5. [Requirements](#requirements)
+6. [Quick Start](#quick-start)
+7. [Configuration](#configuration)
+8. [Authentication](#authentication)
+9. [API Reference](#api-reference)
+10. [Endpoint Catalog](#endpoint-catalog)
+11. [Synchronous Client](#synchronous-client)
+12. [Asynchronous Client](#asynchronous-client)
+13. [Account](#account)
+14. [Community](#community)
+15. [Chat](#chat)
+16. [Wallet](#wallet)
+17. [Lottery](#lottery)
+18. [Users](#users)
+19. [Media](#media)
+20. [Moderation](#moderation)
+21. [WebSocket](#websocket)
+22. [SQLite Storage](#sqlite-storage)
+23. [Models](#models)
+24. [Error Handling](#error-handling)
+25. [Examples](#examples)
+26. [Testing](#testing)
+27. [Development](#development)
+28. [Project Structure](#project-structure)
+29. [Security](#security)
+30. [Limitations](#limitations)
+31. [Contributing](#contributing)
+32. [Changelog](#changelog)
+33. [License](#license)
+34. [Telegram Updates](#telegram-updates)
 
-> [!IMPORTANT]
-> This is a reverse-engineering-assisted SDK, **not a claim that every private API is verified or guaranteed to work**. The supplied APK exposes route strings and application classes, but static inspection does not establish all HTTP methods, request bodies, response schemas, authentication signatures, or server-side permissions. Every operation must be configured from an authorized, observed request contract. No endpoint or request format is silently guessed.
+## Introduction
 
-## Install
+The SDK is intended for applications that need a structured, configurable Python interface without taking undocumented service behavior for granted. Before a method can send a request, its operation name must be mapped to a verified HTTP method and path.
+
+This fail-closed design prevents the package from inventing endpoints, payloads, session headers, or response schemas.
+
+## Supported Features
+
+### Core SDK
+
+| Feature | Module | Status |
+|---|---|---|
+| Synchronous HTTP client | `stubborn_dorks.client` | Implemented and mock-tested |
+| Asynchronous HTTP client | `stubborn_dorks.async_client` | Implemented and mock-tested |
+| Client configuration | `stubborn_dorks.config` | Implemented |
+| Endpoint registration | `Client.configure_endpoint()` | Implemented |
+| Route candidates | `stubborn_dorks.endpoints` | Static APK evidence only |
+| Typed exceptions | `stubborn_dorks.exceptions` | Implemented |
+
+### Authentication
+
+The authentication facade supports login payloads supplied by the application, configurable session extraction, in-memory session storage, logout, and session restoration. It does not infer the service's login fields or session header.
+
+### API Modules
+
+Account, community, chat, wallet, lottery, user, media, and moderation facades expose consistent operation helpers. Each operation remains inactive until configured with an authorized method and path.
+
+### Networking
+
+The HTTPX transport supports HTTPS-only API configuration, configurable timeouts and TLS verification, custom headers, GET-only retries, `Retry-After` handling, JSON decoding, and structured exceptions.
+
+### Storage
+
+`SQLiteCache` provides a local JSON cache with expiration. It is not used for passwords or session tokens.
+
+### Developer Tools
+
+The repository includes examples, unit tests, endpoint research, and a GitHub Actions workflow that tests supported Python versions.
+
+## Supported Components
+
+- `stubborn_dorks/client.py`
+- `stubborn_dorks/async_client.py`
+- `stubborn_dorks/config.py`
+- `stubborn_dorks/endpoints.py`
+- `stubborn_dorks/exceptions.py`
+- `stubborn_dorks/auth/`
+- `stubborn_dorks/account/`
+- `stubborn_dorks/community/`
+- `stubborn_dorks/chat/`
+- `stubborn_dorks/wallet/`
+- `stubborn_dorks/lottery/`
+- `stubborn_dorks/users/`
+- `stubborn_dorks/media/`
+- `stubborn_dorks/moderation/`
+- `stubborn_dorks/network/`
+- `stubborn_dorks/storage/`
+- `stubborn_dorks/models/`
+- `stubborn_dorks/websocket/`
+
+## Installation
 
 ```bash
 python -m pip install stubborn-dorks
-# Optional WebSocket support
-python -m pip install 'stubborn-dorks[websocket]'
-# Development and tests
-python -m pip install -e '.[dev]'
 ```
 
-## Quick start
+Development installation:
 
-```python
-from stubborn_dorks import Client, ClientConfig
-
-config = ClientConfig(api_url="https://service.stubbornn.app")
-with Client(config=config) as api:
-    print("APK route candidates:", len(api.route_candidates()))
-    print("Authenticated:", api.auth.is_authenticated())
+```bash
+python -m pip install -e ".[dev]"
 ```
 
-## Configure only verified requests
+Optional WebSocket support:
 
-The SDK requires an explicit method/path contract before it sends an operation. This prevents a route string found in an APK from being misrepresented as a confirmed API specification.
+```bash
+python -m pip install "stubborn-dorks[websocket]"
+```
+
+## Requirements
+
+- Python 3.10 or newer
+- `httpx>=0.25,<1`
+- Optional `websockets>=12`
+- HTTPS API URLs
+
+## Quick Start
 
 ```python
 from stubborn_dorks import Client, ClientConfig
 
 config = ClientConfig(
     api_url="https://service.stubbornn.app",
-    # Fill these from your own authorized request trace, never guess them.
-    session_header=None,
+    timeout=30,
 )
 
-with Client(config=config) as api:
-    api.configure_endpoint("community.joined", method="GET", path="/community/joined")
-    # api.community.joined() now uses the explicitly configured contract.
+with Client(config=config) as client:
+    client.configure_endpoint("account.get", method="GET", path="/account")
+    # Replace with a path and method verified for your authorized service contract.
+    result = client.account.get()
 ```
 
-### Authentication
+No live request is made unless an endpoint has been configured.
+
+## Configuration
+
+`ClientConfig` controls the API URL, timeout, TLS verification, custom headers, retry count, session header, session prefix, and session response field.
 
 ```python
-api.configure_endpoint("auth.login", method="POST", path="/auth/login")
-result = api.auth.login({"<field-from-verified-request>": "<your-value>"})
+from stubborn_dorks import ClientConfig
 
-# For an already-authorized session, configure the real header and prefix first:
-# config.session_header = "<verified-header>"
-# config.session_prefix = "<verified-prefix>"
-# api.set_session("<your-own-session-value>")
+config = ClientConfig(
+    api_url="https://service.stubbornn.app",
+    timeout=20,
+    verify_ssl=True,
+    max_get_retries=2,
+    session_header="X-Session-Id",
+    session_prefix="",
+    session_field="sid",
+)
 ```
 
-Session IDs and passwords must never be committed to source control or printed in logs. The SDK does not bypass authentication, paid features, moderation, or service permissions.
+## Authentication
 
-## Feature guide
-
-| Module | Included interface | Evidence / status |
-|---|---|---|
-| `auth`, `account` | Login/logout adapters, account get/update | Route strings observed; request contracts require verification |
-| `community` | Search, joined list, info, join/leave, community-scoped client | Candidate routes observed; methods and payloads configurable |
-| `chat` | Thread creation, messages, conversations, generic operation access | Chat/thread routes and UI classes observed; event schema unverified |
-| `blog` | Feed, read, create, edit, comments, vote, delete adapters | Blog classes and `/blog`, `/blog-list`, `/feed/blog*` strings observed; contracts unverified |
-| `wiki` | List/get/create/edit/submit adapter interface | No wiki HTTP route confirmed by this scan; configure only from a verified trace |
-| `language` | Supported-language/settings adapters + pluggable translation helper | Language UI/classes and language-setting strings observed; translation provider is caller-supplied |
-| `wallet` | Wallet and coin-history adapters | Wallet route strings observed; coin changes/purchases not assumed |
-| `lottery` | Read adapters and guarded participation hook | Lottery UI/classes observed; no participation route confirmed |
-| `users`, `media`, `moderation` | Profile/search, upload and report extension points | Contracts require verification |
-| `websocket` | Generic WebSocket transport | `wss://ws.stubbornn.app/` observed; handshake/events unverified |
-| `storage`, `sync` | SQLite JSON cache, atomic cursor + item persistence, incremental page runner | Local implementation; tested without live account data |
-
-## Blog examples
-
-Blog creation is supported as an SDK interface. Before calling it, inspect an authorized app request and configure its exact method, path, payload, and session behavior.
+Session values are kept only in memory. No session token is printed, persisted, or sent unless a session header and session value are configured.
 
 ```python
-api.configure_endpoint("blog.create", method="POST", path="<verified-path>")
-api.configure_endpoint("blog.feed", method="GET", path="<verified-feed-path>")
+client.configure_endpoint("auth.login", method="POST", path="/auth/login")
+response = client.auth.login({"<verified-field>": "<your-value>"})
 
-feed = api.blog.feed(params={"<verified-query>": "<value>"})
-created = api.blog.create({
-    "<title-field-from-trace>": "My post",
-    "<content-field-from-trace>": "Hello community!",
-})
+client.set_session("<verified-session-id>")
+
+client.configure_endpoint("account.get", method="GET", path="/account")
+account = client.account.get()
 ```
 
-Blog editing, comments, voting, and deletion are exposed through the same explicit adapter. Deletion and voting require explicit confirmation flags.
+## API Reference
 
-## Chat and translation examples
+The detailed reference is in [docs/API_REFERENCE.md](./docs/API_REFERENCE.md).
+
+It distinguishes implemented SDK operations, route candidates, and features that require additional protocol verification.
+
+## Endpoint Catalog
+
+APK-observed route strings are available through `ROUTE_CANDIDATES`. The catalog is static evidence; methods and contracts remain unverified.
 
 ```python
-api.configure_endpoint("chat.send_message", method="POST", path="<verified-message-path>")
-api.configure_endpoint("chat.get_messages", method="GET", path="<verified-message-list-path>")
+from stubborn_dorks import ROUTE_CANDIDATES
 
-api.chat.send_message("<chat-id>", {"<message-payload-from-trace>": "Hello"})
-messages = api.chat.get_messages("<chat-id>")
+for path in ROUTE_CANDIDATES:
+    print(path)
 ```
 
-Translate message text with a provider you choose. No hidden translator, unsupported Stubborn endpoint, or paid translation API is bundled.
+See [docs/ENDPOINT_VERIFICATION.md](./docs/ENDPOINT_VERIFICATION.md) and [docs/USING_APK_ROUTE_CATALOG.md](./docs/USING_APK_ROUTE_CATALOG.md).
+
+## Synchronous Client
 
 ```python
-def my_translator(text, *, target, source=None):
-    # Call your own translation service here.
-    return f"[{target}] {text}"
+from stubborn_dorks import Client
 
-translated = api.language.translate("Salaan!", "en", my_translator, source="so")
+with Client() as client:
+    client.configure_endpoint("community.joined", method="GET", path="/community/joined")
+    joined = client.community.joined()
 ```
 
-The library does not automatically read private chat history or translate messages in the background. Fetch and translate only content you are authorized to access, and display the translated text separately from the original.
+The synchronous client supports context manager setup and explicit `close()`.
 
-## Wiki adapter
-
-The supplied APK scan did not confirm a wiki HTTP route. The adapter exists so an integration can be added cleanly after a legitimate request trace or official specification is available; it intentionally has no guessed default route.
-
-```python
-api.configure_endpoint("wiki.create", method="POST", path="<verified-wiki-path>")
-result = api.wiki.create({"<verified-field>": "<value>"})
-```
-
-## Powerful incremental sync
-
-`SyncEngine` persists page items and the next cursor in one SQLite transaction. If a process stops after a committed page, the next run resumes from the stored cursor.
-
-```python
-from stubborn_dorks import SyncStore, SyncEngine
-
-with SyncStore("stubborn-sync.sqlite3") as store:
-    sync = SyncEngine(store)
-
-    def fetch_page(cursor):
-        # Replace with a verified API call and its actual response mapping.
-        return {"items": [], "nextCursor": None}
-
-    report = sync.run("community-feed", fetch_page, max_pages=50)
-    print(report)  # {'pages': 1, 'items_saved': 0}
-    saved = store.items("community-feed")
-```
-
-Sync is pull-based and caller-controlled: no background scraping, account farming, spam, or automatic coin manipulation is performed.
-
-## Async client
+## Asynchronous Client
 
 ```python
 import asyncio
 from stubborn_dorks import AsyncClient
 
+
 async def main():
-    async with AsyncClient() as api:
-        api.configure_endpoint("blog.feed", method="GET", path="<verified-feed-path>")
-        # feed = await api.blog.feed()
+    async with AsyncClient() as client:
+        client.configure_endpoint("account.get", method="GET", path="/account")
+        account = await client.account.get()
+
 
 asyncio.run(main())
 ```
 
-Async facades expose `await api.blog.create(...)`, `await api.wiki.get(...)`, `await api.chat.send_message(...)`, and other configured operation names.
+## Account
 
-## APK research summary
+```python
+client.configure_endpoint("account.get", method="GET", path="/account")
+client.configure_endpoint("account.update", method="PATCH", path="/account")
 
-| Item | Finding |
+account = client.account.get()
+updated = client.account.update({"<verified-field>": "<value>"})
+```
+
+## Community
+
+```python
+client.configure_endpoint("community.search", method="GET", path="/community/search")
+client.configure_endpoint("community.joined", method="GET", path="/community/joined")
+
+results = client.community.search("Dorks")
+joined = client.community.joined()
+```
+
+## Chat
+
+```python
+client.configure_endpoint("chat.conversations", method="GET", path="/my-chats")
+client.configure_endpoint("chat.get_messages", method="GET", path="/chat/thread")
+
+conversations = client.chat.conversations()
+messages = client.chat.get_messages("verified-chat-id")
+```
+
+## Wallet
+
+```python
+client.configure_endpoint("wallet.get_info", method="GET", path="/wallet")
+wallet = client.wallet.get_info()
+```
+
+## Lottery
+
+Lottery methods are configurable adapters. Participation and check-in repair require `confirm=True` because they may change account state.
+
+```python
+client.configure_endpoint("lottery.get_history", method="GET", path="/check-in/history")
+history = client.lottery.get_history()
+
+client.configure_endpoint("lottery.participate", method="POST", path="/<verified-path>")
+result = client.lottery.participate({"<verified-field>": "<value>"}, confirm=True)
+```
+
+## Users
+
+```python
+client.configure_endpoint("users.search", method="GET", path="/user-profile/search")
+client.configure_endpoint("users.get_profile", method="GET", path="/user-profile")
+
+users = client.users.search("query")
+profile = client.users.get_profile("verified-user-id")
+```
+
+## Media
+
+```python
+client.configure_endpoint(
+    "media.upload", method="POST", path="/media/upload/target/community-theme-pack"
+)
+result = client.media.call_upload({"<verified-form-data>": "<value>"})
+```
+
+Media metadata and multipart encoding must be verified before use.
+
+## Moderation
+
+```python
+client.configure_endpoint("moderation.report", method="POST", path="/<verified-report-path>")
+result = client.moderation.report({"<verified-field>": "<value>"})
+```
+
+## WebSocket
+
+Install the optional WebSocket extra, then provide an authorized URL and protocol configuration.
+
+```python
+from stubborn_dorks.websocket import WebSocketClient
+
+ws = WebSocketClient("wss://ws.stubbornn.app/", headers={})
+```
+
+The generic transport does not assume the Stubborn handshake, event envelope, authentication, or heartbeat protocol.
+
+## SQLite Storage
+
+```python
+from stubborn_dorks.storage import SQLiteCache
+
+cache = SQLiteCache("stubborn-cache.db")
+cache.set("community-info", {"id": "verified-id"}, ttl=300)
+
+value = cache.get("community-info")
+cache.close()
+```
+
+## Models
+
+Flexible resource models include `APIResponse`, `Resource`, `Session`, `User`, `Account`, `Community`, `CommunityMember`, `Chat`, `Message`, `Wallet`, `Transaction`, `Lottery`, `Reward`, and `Media`.
+
+Models preserve unknown fields instead of dropping them.
+
+## Error Handling
+
+| Exception | Purpose |
 |---|---|
-| App package | `com.narci.esports` |
-| App version | `7.0.33204` (version code `4008`) |
-| Android bundle | `base.apk` + `arm64_v8a`, `en`, and `xxhdpi` split APKs |
-| DEX files | 12 in `base.apk` |
-| Service host string | `https://service.stubbornn.app/` |
-| WebSocket host string | `wss://ws.stubbornn.app/` |
-| Static route candidates | 107 unique paths in the original candidate inventory; expanded catalog also includes additional literal paths observed during this pass |
-| Blog evidence | Blog post activities, `CreateBlogPostTask`, `/blog`, `/blog-list`, `/blog-category`, `/feed/blog*` strings |
-| Language evidence | Language manager/service classes, content-language settings, supported-languages string |
-| Wiki evidence | Wiki UI/model symbols exist, but this scan did not identify a confirmed wiki HTTP route |
-| Live API validation | Not performed; no user credentials or private account session used |
+| `ConfigurationError` | Invalid SDK or session configuration |
+| `UnsupportedOperationError` | Operation has no registered endpoint |
+| `AuthenticationError` | Authentication failure |
+| `InvalidSessionError` | Missing or rejected session |
+| `APIError` | HTTP API failure |
+| `RateLimitError` | HTTP 429 response |
+| `NetworkError` | Transport or timeout failure |
+| `ValidationError` | SDK input validation failure |
+| `WebSocketError` | WebSocket transport failure |
+| `LotteryError` | Lottery-specific operation failure |
 
-### Why some features are marked unverified
+## Examples
 
-A DEX string can be unused, stale, or part of a dependency. It does not prove the HTTP verb, required query parameters, request body, signing algorithm, session header, response model, rate limits, or server availability. The bundle was inspected at the DEX string / manifest-string level; this was not a full JADX decompilation or live protocol test. The SDK preserves that distinction.
+Examples are available in [`examples/`](./examples/):
 
-## Security
+- `basic.py`
+- `async_usage.py`
+- `configured_account.py`
+- `lottery.py`
 
-- HTTPS and TLS certificate verification are enabled by default.
-- Only GET requests may be retried automatically; state-changing requests are never retried automatically.
-- Session values remain in memory and are not written to the cache.
-- No hard-coded credentials, private keys, tokens, or bypasses are included.
-- Destructive or account-changing helper operations require explicit confirmation.
-- Use only your own account and requests permitted by the service.
-
-## Development and verification
+## Testing
 
 ```bash
 python -m compileall stubborn_dorks
@@ -213,36 +378,56 @@ pytest -q
 python -m build
 ```
 
-Tests use mocked/local transports. A passing test suite verifies the SDK's local behavior, **not** that Stubborn's private server endpoints are live or that every operation is accepted by the service.
+The test suite uses `httpx.MockTransport` and does not require live credentials.
 
-## Project structure
+## Development
+
+```bash
+python -m pip install -e ".[dev]"
+python -m compileall stubborn_dorks
+pytest -q
+ruff check .
+python -m build
+```
+
+## Project Structure
 
 ```text
 stubborn_dorks/
-├── auth/ account/ community/ chat/ wallet/ users/
-├── blog.py             # Blog operations
-├── wiki.py             # Explicit wiki adapter
-├── language.py         # Language settings + translator hook
-├── sync.py             # SQLite checkpointed sync
-├── client.py           # Synchronous client
-├── async_client.py     # Asynchronous client
-├── endpoints.py        # APK-observed route candidates
-├── network/            # HTTP transports
-├── storage/            # SQLite cache
-├── websocket/          # Generic WebSocket transport
-└── models/             # Typed resource models
-
-docs/ research/ examples/ tests/
+  account/ auth/ chat/ community/ lottery/ media/
+  models/ moderation/ network/ storage/ users/ wallet/ websocket/
+docs/
+examples/
+research/
+tests/
 ```
 
-## Community
+## Security
 
-Questions, updates, and project discussion:
+See [SECURITY.md](./SECURITY.md). Keep real session IDs, credentials, private keys, and environment secrets outside source control.
 
-[![Telegram channel](https://img.shields.io/badge/Telegram-@Altdorks-26A5E4?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/Altdorks)
+## Limitations
 
-**Channel:** https://t.me/Altdorks
+- APK inspection supplies route candidates, not verified HTTP contracts.
+- Live API testing is not claimed without authorized credentials and evidence.
+- WebSocket event protocols are not assumed.
+- Response schemas are not fabricated.
+- State-changing operations require explicit endpoint configuration and safeguards.
+
+## Contributing
+
+See [CONTRIBUTING.md](./CONTRIBUTING.md) for the development and pull-request workflow.
+
+## Changelog
+
+See [CHANGELOG.md](./CHANGELOG.md).
 
 ## License
 
-MIT. See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+This project is licensed under the [MIT License](./LICENSE).
+
+## Telegram Updates
+
+Official project announcements and releases:
+
+[![Telegram Updates](https://img.shields.io/badge/Telegram-Updates-26A5E4?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/Altdorks)

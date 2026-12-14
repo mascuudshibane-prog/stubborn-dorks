@@ -1,17 +1,59 @@
-Stubborn Dorks 1.1.0
-
-stubborn_dorks/       SDK package (sync/async clients, auth/account/community/chat,
-                      blog/wiki/language facades, wallet/users/media/moderation,
-                      transport, WebSocket, storage, checkpointed sync, models)
-tests/                Mock/local tests
-examples/             Basic, async, blog/wiki/language, and incremental sync examples
-docs/                 Feature matrix and APK research/verification guidance
-research/             APK string-analysis notes and protocol limitations
-README.md             Project overview, badges, setup, examples, API status
-LICENSE               MIT license
-SECURITY.md           Security reporting guidance
-CONTRIBUTING.md       Contribution guidance
-THIRD_PARTY_NOTICES.md Third-party provenance notices
-dist/                 Built Python wheel
-
-The original Stubborn Android bundle is not redistributed in this repository.
+.env.example
+.github/workflows/tests.yml
+.gitignore
+.pytest_cache/.gitignore
+.pytest_cache/CACHEDIR.TAG
+.pytest_cache/README.md
+.pytest_cache/v/cache/lastfailed
+.pytest_cache/v/cache/nodeids
+CHANGELOG.md
+CONTRIBUTING.md
+LICENSE
+README.md
+SECURITY.md
+THIRD_PARTY_NOTICES.md
+dist/stubborn_dorks-1.0.0-py3-none-any.whl
+docs/ENDPOINT_VERIFICATION.md
+docs/USING_APK_ROUTE_CATALOG.md
+examples/async_usage.py
+examples/basic.py
+examples/configured_account.py
+examples/lottery.py
+pyproject.toml
+requirements-dev.txt
+research/AMINOFIX_COMPARISON.md
+research/ANARCHY_DORKS_ANALYSIS.md
+research/API_ENDPOINTS.md
+research/APK_ANALYSIS.md
+research/APP_API_MAP.md
+research/AUTHENTICATION_ANALYSIS.md
+research/FEATURE_COMPARISON.md
+research/LOTTERY_ANALYSIS.md
+research/REQUEST_FORMATS.md
+research/REUSABLE_COMPONENTS.md
+research/SECURITY_ANALYSIS.md
+research/TOOLING_AND_LIMITATIONS.md
+stubborn_dorks/__init__.py
+stubborn_dorks/account/__init__.py
+stubborn_dorks/async_client.py
+stubborn_dorks/auth/__init__.py
+stubborn_dorks/chat/__init__.py
+stubborn_dorks/client.py
+stubborn_dorks/community/__init__.py
+stubborn_dorks/config.py
+stubborn_dorks/endpoints.py
+stubborn_dorks/exceptions.py
+stubborn_dorks/lottery/__init__.py
+stubborn_dorks/media/__init__.py
+stubborn_dorks/models/__init__.py
+stubborn_dorks/moderation/__init__.py
+stubborn_dorks/network/__init__.py
+stubborn_dorks/network/transport.py
+stubborn_dorks/storage/__init__.py
+stubborn_dorks/users/__init__.py
+stubborn_dorks/wallet/__init__.py
+stubborn_dorks/websocket/__init__.py
+tests/test_async.py
+tests/test_client.py
+tests/test_lottery.py
+tests/test_models_storage.py

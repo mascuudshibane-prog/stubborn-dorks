@@ -1,10 +1,8 @@
 # Changelog
 
-## 1.1.0
-- Added blog create/read/edit/comment/vote/delete operation facade.
-- Added wiki adapter interface without inventing unsupported routes.
-- Added language settings adapters and caller-provided sync/async translation hooks.
-- Added checkpointed SQLite incremental sync engine.
-- Expanded APK route candidates with observed blog and language paths.
-- Rebuilt README with feature matrix, examples, Telegram badges and APK research notes.
-- Preserved explicit endpoint configuration and safe request behavior.
+## 1.0.0
+- Initial modular sync/async SDK foundation.
+- Added APK-observed route-candidate catalog without guessing request contracts.
+- Added explicit endpoint configuration, session header configuration, and safe retry policy.
+- Added auth, account, community, chat, wallet, lottery, user, media and moderation facades.
+- Added generic optional WebSocket client, resource models, SQLite cache, tests and research reports.

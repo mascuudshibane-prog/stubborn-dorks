@@ -1,0 +1,207 @@
+name: Publish to PyPI
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag to validate and publish (for example v1.0.0)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pypi-${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release-tag:
+    name: Validate release tag
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+      version: ${{ steps.release.outputs.version }}
+    steps:
+      - name: Check out release source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Validate stable version tag
+        id: release
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          tag="${RELEASE_TAG}"
+
+          if [[ ! "${tag}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Expected a stable version tag such as v1.0.0; received '${tag}'." >&2
+            exit 1
+          fi
+          if ! git show-ref --verify --quiet "refs/tags/${tag}"; then
+            echo "The requested tag '${tag}' does not exist." >&2
+            exit 1
+          fi
+          tag_commit="$(git rev-parse "refs/tags/${tag}^{commit}")"
+          if [[ "${tag_commit}" != "$(git rev-parse HEAD)" ]]; then
+            echo "The checked-out commit is not exactly the requested tag '${tag}'." >&2
+            exit 1
+          fi
+
+          version="${tag#v}"
+          project_version="$(python -c 'import pathlib, tomllib; print(tomllib.loads(pathlib.Path("pyproject.toml").read_text(encoding="utf-8"))["project"]["version"])')"
+          if [[ "${version}" != "${project_version}" ]]; then
+            echo "Tag version ${version} does not match pyproject.toml version ${project_version}." >&2
+            exit 1
+          fi
+          python - "${version}" <<'PY'
+          import sys
+          from urllib.error import HTTPError
+          from urllib.request import urlopen
+
+          url = f"https://pypi.org/pypi/stubborn-dorks/{sys.argv[1]}/json"
+          try:
+              with urlopen(url, timeout=15):
+                  raise SystemExit(f"stubborn-dorks {sys.argv[1]} is already published on PyPI.")
+          except HTTPError as error:
+              if error.code != 404:
+                  raise
+          PY
+
+          echo "tag=${tag}" >> "${GITHUB_OUTPUT}"
+          echo "version=${version}" >> "${GITHUB_OUTPUT}"
+
+  validate:
+    name: Test Python ${{ matrix.python-version }}
+    needs: release-tag
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - name: Check out release source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.release-tag.outputs.tag }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install development dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+
+      - name: Compile package
+        run: python -m compileall stubborn_dorks
+
+      - name: Run tests
+        run: python -m pytest -q
+
+      - name: Run Ruff
+        run: python -m ruff check .
+
+  build:
+    name: Build and validate distributions
+    needs:
+      - release-tag
+      - validate
+    runs-on: ubuntu-latest
+    env:
+      RELEASE_VERSION: ${{ needs.release-tag.outputs.version }}
+    steps:
+      - name: Check out release source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.release-tag.outputs.tag }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install build tools
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install build twine
+
+      - name: Build wheel and source distribution
+        run: python -m build --sdist --wheel
+
+      - name: Verify distribution names and versions
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          from packaging.utils import canonicalize_name, parse_sdist_filename, parse_wheel_filename
+
+          expected_name = canonicalize_name("stubborn-dorks")
+          expected_version = os.environ["RELEASE_VERSION"]
+          files = list(Path("dist").iterdir())
+          wheels = [path for path in files if path.suffix == ".whl"]
+          sdists = [path for path in files if path.name.endswith(".tar.gz")]
+          if len(wheels) != 1 or len(sdists) != 1:
+              raise SystemExit(f"Expected one wheel and one source archive, found: {files}")
+
+          wheel_name, wheel_version, _, _ = parse_wheel_filename(wheels[0].name)
+          sdist_name, sdist_version = parse_sdist_filename(sdists[0].name)
+          for artifact_name, artifact_version in (
+              (wheel_name, wheel_version),
+              (sdist_name, sdist_version),
+          ):
+              if canonicalize_name(artifact_name) != expected_name:
+                  raise SystemExit(f"Unexpected distribution name: {artifact_name}")
+              if str(artifact_version) != expected_version:
+                  raise SystemExit(
+                      f"Distribution version {artifact_version} does not match tag version "
+                      f"{expected_version}"
+                  )
+          PY
+
+      - name: Validate distribution metadata
+        run: python -m twine check --strict dist/*
+
+      - name: Upload validated distributions
+        uses: actions/upload-artifact@v4
+        with:
+          name: python-package-distributions
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish distributions to PyPI
+    needs:
+      - release-tag
+      - build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/stubborn-dorks/
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Download validated distributions
+        uses: actions/download-artifact@v4
+        with:
+          name: python-package-distributions
+          path: dist/
+
+      - name: Publish to PyPI with Trusted Publishing
+        uses: pypa/gh-action-pypi-publish@release/v1

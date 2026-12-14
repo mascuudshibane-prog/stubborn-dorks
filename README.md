@@ -4,6 +4,13 @@
 
 Version `1.0.0` · Python `>=3.10` · MIT License
 
+[![PyPI version](https://img.shields.io/pypi/v/stubborn-dorks.svg)](https://pypi.org/project/stubborn-dorks/)
+[![Python versions](https://img.shields.io/pypi/pyversions/stubborn-dorks.svg)](https://pypi.org/project/stubborn-dorks/)
+[![PyPI monthly downloads](https://img.shields.io/pypi/dm/stubborn-dorks.svg)](https://pypi.org/project/stubborn-dorks/)
+[![Tests](https://github.com/mascuudshibane-prog/stubborn-dorks/actions/workflows/tests.yml/badge.svg)](https://github.com/mascuudshibane-prog/stubborn-dorks/actions/workflows/tests.yml)
+[![PyPI publishing](https://github.com/mascuudshibane-prog/stubborn-dorks/actions/workflows/publish-to-pypi.yml/badge.svg)](https://github.com/mascuudshibane-prog/stubborn-dorks/actions/workflows/publish-to-pypi.yml)
+[![License](https://img.shields.io/github/license/mascuudshibane-prog/stubborn-dorks.svg)](./LICENSE)
+
 [![Telegram Updates](https://img.shields.io/badge/Telegram-Updates-26A5E4?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/Altdorks)
 [![GitHub Repository](https://img.shields.io/badge/GitHub-Repository-B91C1C?style=for-the-badge&logo=github&logoColor=white)](https://github.com/mascuudshibane-prog/stubborn-dorks)
 [![Latest Release](https://img.shields.io/badge/Latest-Release-991B1B?style=for-the-badge&logo=github&logoColor=white)](https://github.com/mascuudshibane-prog/stubborn-dorks/releases)
@@ -386,9 +393,28 @@ The test suite uses `httpx.MockTransport` and does not require live credentials.
 python -m pip install -e ".[dev]"
 python -m compileall stubborn_dorks
 pytest -q
-ruff check .
+python -m ruff check .
 python -m build
+python -m twine check --strict dist/*
 ```
+
+## Automated Publishing
+
+Releases are published by [`.github/workflows/publish-to-pypi.yml`](./.github/workflows/publish-to-pypi.yml) after a stable version tag is pushed. The workflow checks that the tag matches `pyproject.toml`, runs compilation, tests and Ruff on Python 3.10–3.13, builds a wheel and source distribution, and validates both distributions before publishing.
+
+Publishing uses PyPI Trusted Publishing: GitHub Actions obtains a short-lived OIDC identity token, which PyPI verifies against the configured repository, workflow, and `pypi` environment. No PyPI API token or stored publishing secret is required. The publishing job runs only after every validation and build job succeeds.
+
+To prepare a release:
+
+1. Set the version in `pyproject.toml` to a new stable release that has not already been uploaded.
+2. Commit and push the version change to `main`.
+3. Create and push the matching tag, prefixed with `v` (for example, `v1.0.1` for version `1.0.1`).
+4. GitHub Actions validates the tag and project metadata, runs checks, and builds the distributions.
+5. After successful validation, GitHub Actions publishes the artifacts to PyPI.
+
+Ordinary branch commits do not publish to PyPI. Manual workflow dispatch requires an existing stable version tag and applies the same checks; development, prerelease, and mismatched versions are rejected.
+
+See [docs/PUBLISHING.md](./docs/PUBLISHING.md) for Trusted Publisher setup and the complete release procedure. The owner must register a pending PyPI publisher before the first release; the project is created when that publisher is first used successfully.
 
 ## Project Structure
 

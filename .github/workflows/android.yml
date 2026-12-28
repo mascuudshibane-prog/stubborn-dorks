@@ -28,6 +28,33 @@ jobs:
           gradle-version: '9.3.1'
       - name: Build debug APK
         run: gradle --no-daemon :app:assembleDebug
+      - name: Diagnose Google Sign-In certificate
+        shell: bash
+        run: |
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          if [ -z "$APKSIGNER" ]; then
+            echo "::error::Android apksigner was not found."
+            exit 1
+          fi
+          echo "=== Certificate used to sign this APK ==="
+          "$APKSIGNER" verify --print-certs "$APK"
+          echo "=== SHA-1 fingerprints registered in google-services.json ==="
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          config = json.loads(Path("app/google-services.json").read_text())
+          found = set()
+          for client in config.get("client", []):
+              for oauth in client.get("oauth_client", []):
+                  android = oauth.get("android_info", {})
+                  fingerprint = android.get("certificate_hash")
+                  if fingerprint:
+                      found.add(fingerprint.upper())
+          for fingerprint in sorted(found):
+              print(fingerprint)
+          PY
+          echo "Compare the APK SHA-1 above with the registered fingerprints. If it is absent, add that SHA-1 to the Android app in Firebase Console, then download the updated google-services.json."
       - name: Run JVM tests
         run: gradle --no-daemon :app:testDebugUnitTest
       - name: Upload debug APK

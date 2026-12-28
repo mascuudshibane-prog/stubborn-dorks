@@ -1,0 +1,27 @@
+<resources>
+    <string name="app_name">ZAFARI TV</string>
+    <string name="brand_tagline">SOMALI FOOTBALL LIVE</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_live">Live</string>
+    <string name="nav_matches">Matches</string>
+    <string name="nav_competitions">Leagues</string>
+    <string name="nav_profile">Profile</string>
+    <string name="section_live_matches">LIVE MATCHES</string>
+    <string name="section_upcoming_featured">FEATURED UPCOMING</string>
+    <string name="section_somali_categories">SOMALI COMPETITIONS</string>
+    <string name="btn_watch_live">WATCH LIVE</string>
+    <string name="btn_match_details">MATCH DETAILS</string>
+    <string name="btn_sign_in_google">Continue with Google</string>
+    <string name="stream_unavailable">Live stream will be available soon.</string>
+    <string name="admin_portal">Admin Studio</string>
+    <string name="cd_zafari_logo">ZAFARI TV Logo</string>
+    <string name="cd_notifications">Notifications</string>
+    <string name="cd_search">Search</string>
+    <string name="cd_profile">Profile</string>
+    <string name="cd_back">Back</string>
+    <string name="cd_favorite">Favorite</string>
+    <string name="cd_fullscreen">Toggle fullscreen</string>
+    <string name="cd_play_pause">Play or pause stream</string>
+    <string name="cd_mute">Toggle audio mute</string>
+    <string name="cd_retry">Retry playback</string>
+</resources>

@@ -1,0 +1,213 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Registered user profile and notification preferences. Never stores passwords or auth secrets.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID matching document ID." },
+        "fullName": { "type": "string" },
+        "username": { "type": "string" },
+        "email": { "type": "string", "description": "Private PII email restricted to owner or admin." },
+        "emailVerified": { "type": "boolean" },
+        "photoUrl": { "type": "string" },
+        "accountStatus": { "type": "string", "enum": ["ACTIVE", "SUSPENDED"] },
+        "role": { "type": "string", "enum": ["USER", "ADMIN"] },
+        "notificationsEnabled": { "type": "boolean" },
+        "liveAlertsEnabled": { "type": "boolean" },
+        "upcomingAlertsEnabled": { "type": "boolean" },
+        "favoriteTeamIds": { "type": "array" },
+        "favoriteCompetitionIds": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "fullName", "username", "email", "emailVerified", "accountStatus", "role", "notificationsEnabled", "liveAlertsEnabled", "upcomingAlertsEnabled", "favoriteTeamIds", "favoriteCompetitionIds", "createdAt", "updatedAt"]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Trusted administrator lookup entry keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "grantedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "grantedBy", "createdAt"]
+    },
+    "Team": {
+      "title": "Team",
+      "description": "Football club or national team participating in Somali competitions.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "shortName": { "type": "string" },
+        "city": { "type": "string" },
+        "stadium": { "type": "string" },
+        "logoUrl": { "type": "string" },
+        "primaryColorHex": { "type": "string" },
+        "secondaryColorHex": { "type": "string" },
+        "description": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "shortName", "city", "primaryColorHex", "secondaryColorHex", "active", "createdAt", "updatedAt"]
+    },
+    "Competition": {
+      "title": "Competition",
+      "description": "Somali football competition or tournament category.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "shortName": { "type": "string" },
+        "region": { "type": "string" },
+        "category": { "type": "string" },
+        "season": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "description": { "type": "string" },
+        "featured": { "type": "boolean" },
+        "sortOrder": { "type": "integer" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "shortName", "region", "category", "season", "featured", "sortOrder", "active", "createdAt", "updatedAt"]
+    },
+    "FootballMatch": {
+      "title": "FootballMatch",
+      "description": "Scheduled, live, finished, or postponed football match.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "competitionId": { "type": "string" },
+        "competitionName": { "type": "string" },
+        "competitionCategory": { "type": "string" },
+        "homeTeamId": { "type": "string" },
+        "homeTeamName": { "type": "string" },
+        "homeTeamShort": { "type": "string" },
+        "homeLogoUrl": { "type": "string" },
+        "homeColorHex": { "type": "string" },
+        "awayTeamId": { "type": "string" },
+        "awayTeamName": { "type": "string" },
+        "awayTeamShort": { "type": "string" },
+        "awayLogoUrl": { "type": "string" },
+        "awayColorHex": { "type": "string" },
+        "homeScore": { "type": "integer" },
+        "awayScore": { "type": "integer" },
+        "stadium": { "type": "string" },
+        "matchDateText": { "type": "string" },
+        "kickoffTimeText": { "type": "string" },
+        "kickoffEpochMillis": { "type": "integer" },
+        "durationMinutes": { "type": "integer" },
+        "matchMinute": { "type": "string" },
+        "status": { "type": "string", "enum": ["UPCOMING", "LIVE", "FINISHED", "POSTPONED"] },
+        "bannerUrl": { "type": "string" },
+        "description": { "type": "string" },
+        "streamAvailable": { "type": "boolean" },
+        "enabled": { "type": "boolean" },
+        "featured": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "competitionId", "competitionName", "competitionCategory", "homeTeamId", "homeTeamName", "homeTeamShort", "awayTeamId", "awayTeamName", "awayTeamShort", "homeScore", "awayScore", "stadium", "matchDateText", "kickoffTimeText", "kickoffEpochMillis", "durationMinutes", "matchMinute", "status", "streamAvailable", "enabled", "featured", "createdAt", "updatedAt"]
+    },
+    "MatchStream": {
+      "title": "MatchStream",
+      "description": "Protected streaming record linked 1:1 with a match document ID.",
+      "type": "object",
+      "properties": {
+        "matchId": { "type": "string" },
+        "streamUrl": { "type": "string" },
+        "streamType": { "type": "string", "enum": ["HLS", "MP4", "NONE"] },
+        "authorized": { "type": "boolean" },
+        "label": { "type": "string" },
+        "fallbackMessage": { "type": "string" },
+        "updatedByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["matchId", "streamUrl", "streamType", "authorized", "label", "fallbackMessage", "updatedByUid", "createdAt", "updatedAt"]
+    },
+    "AppNotification": {
+      "title": "AppNotification",
+      "description": "In-app notification broadcast or targeted user alert.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "type": { "type": "string", "enum": ["UPCOMING", "STARTING", "LIVE", "FINISHED", "COMPETITION"] },
+        "matchId": { "type": "string" },
+        "competitionId": { "type": "string" },
+        "targetScope": { "type": "string", "enum": ["ALL", "USER"] },
+        "userId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "body", "type", "targetScope", "createdAt", "updatedAt"]
+    },
+    "Favorite": {
+      "title": "Favorite",
+      "description": "User-scoped favorite team, competition, or match bookmark.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "targetType": { "type": "string", "enum": ["TEAM", "COMPETITION", "MATCH"] },
+        "targetId": { "type": "string" },
+        "targetName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "targetType", "targetId", "targetName", "createdAt"]
+    },
+    "AdminSettings": {
+      "title": "AdminSettings",
+      "description": "Non-secret API integration placeholders and platform configuration.",
+      "type": "object",
+      "properties": {
+        "fixturesApiBaseUrl": { "type": "string" },
+        "liveScoresApiBaseUrl": { "type": "string" },
+        "statsApiBaseUrl": { "type": "string" },
+        "teamsApiBaseUrl": { "type": "string" },
+        "competitionsApiBaseUrl": { "type": "string" },
+        "notificationsApiBaseUrl": { "type": "string" },
+        "fixturesApiConfigured": { "type": "boolean" },
+        "liveScoresApiConfigured": { "type": "boolean" },
+        "statsApiConfigured": { "type": "boolean" },
+        "teamsApiConfigured": { "type": "boolean" },
+        "competitionsApiConfigured": { "type": "boolean" },
+        "notificationsApiConfigured": { "type": "boolean" },
+        "pushNotificationsEnabled": { "type": "boolean" },
+        "maintenanceMode": { "type": "boolean" },
+        "platformTagline": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fixturesApiBaseUrl", "liveScoresApiBaseUrl", "statsApiBaseUrl", "teamsApiBaseUrl", "competitionsApiBaseUrl", "notificationsApiBaseUrl", "fixturesApiConfigured", "liveScoresApiConfigured", "statsApiConfigured", "teamsApiConfigured", "competitionsApiConfigured", "notificationsApiConfigured", "pushNotificationsEnabled", "maintenanceMode", "platformTagline", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Append-only record of administrator mutations.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string" },
+        "actorEmail": { "type": "string" },
+        "action": { "type": "string" },
+        "entityType": { "type": "string" },
+        "entityId": { "type": "string" },
+        "summary": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "actorEmail", "action", "entityType", "entityId", "summary", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": { "$ref": "#/entities/UserProfile" }, "description": "User profiles (owner or admin only)." },
+    "/admins/{adminUid}": { "schema": { "$ref": "#/entities/AdminRole" }, "description": "Trusted admin role documents." },
+    "/teams/{teamId}": { "schema": { "$ref": "#/entities/Team" }, "description": "Football clubs and national teams." },
+    "/competitions/{competitionId}": { "schema": { "$ref": "#/entities/Competition" }, "description": "Somali football competition categories." },
+    "/matches/{matchId}": { "schema": { "$ref": "#/entities/FootballMatch" }, "description": "Matches and live scoreboard states." },
+    "/streams/{matchId}": { "schema": { "$ref": "#/entities/MatchStream" }, "description": "Authorized HLS/MP4 streaming records." },
+    "/notifications/{notificationId}": { "schema": { "$ref": "#/entities/AppNotification" }, "description": "In-app notifications." },
+    "/favorites/{favoriteId}": { "schema": { "$ref": "#/entities/Favorite" }, "description": "User-scoped favorite teams, competitions, and matches." },
+    "/admin_settings/{settingId}": { "schema": { "$ref": "#/entities/AdminSettings" }, "description": "Admin API integration placeholders." },
+    "/audit_logs/{logId}": { "schema": { "$ref": "#/entities/AuditLog" }, "description": "Immutable admin audit logs." }
+  }
+}

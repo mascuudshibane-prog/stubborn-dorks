@@ -1,0 +1,6 @@
+{
+  "name": "ZAFARI TV",
+  "description": "Premium Somali football live streaming platform with competitions, match details, custom player, profiles, and admin dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,372 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn()
+        && request.auth.token.email == 'zafaritvadmin@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin()
+        || (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || data[field] == null || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isOptionalHttpsUrl(data, field) {
+      return !(field in data) || data[field] == null || (
+        data[field] is string && data[field].size() <= 1000 && (
+          data[field] == '' || data[field].matches('^https://.*')
+        )
+      );
+    }
+
+    function isStringListBounded(data, field, maxSize) {
+      return data[field] is list && data[field].size() <= maxSize
+        && (data[field].size() == 0 || data[field][0] is string);
+    }
+
+    // --- VALIDATION BLUEPRINTS ---
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 80
+        && data.username is string && data.username.size() >= 3 && data.username.size() <= 32
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.emailVerified is bool
+        && isOptionalHttpsUrl(data, 'photoUrl')
+        && data.accountStatus in ['ACTIVE', 'SUSPENDED']
+        && data.role in ['USER', 'ADMIN']
+        && data.notificationsEnabled is bool
+        && data.liveAlertsEnabled is bool
+        && data.upcomingAlertsEnabled is bool
+        && isStringListBounded(data, 'favoriteTeamIds', 30)
+        && isStringListBounded(data, 'favoriteCompetitionIds', 20)
+        && data.createdAt is timestamp && data.createdAt <= request.time
+        && data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAdminRole(data) {
+      return data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.grantedBy is string && data.grantedBy.size() >= 1 && data.grantedBy.size() <= 128
+        && data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidTeam(data) {
+      return data.name is string && data.name.size() >= 2 && data.name.size() <= 80
+        && data.shortName is string && data.shortName.size() >= 1 && data.shortName.size() <= 20
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 60
+        && isOptionalString(data, 'stadium', 100)
+        && isOptionalHttpsUrl(data, 'logoUrl')
+        && data.primaryColorHex is string && data.primaryColorHex.matches('^#[0-9A-Fa-f]{6}$')
+        && data.secondaryColorHex is string && data.secondaryColorHex.matches('^#[0-9A-Fa-f]{6}$')
+        && isOptionalString(data, 'description', 500)
+        && data.active is bool
+        && data.createdAt is timestamp && data.createdAt <= request.time
+        && data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCompetition(data) {
+      return data.name is string && data.name.size() >= 2 && data.name.size() <= 80
+        && data.shortName is string && data.shortName.size() >= 1 && data.shortName.size() <= 30
+        && data.region is string && data.region.size() >= 1 && data.region.size() <= 60
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && data.season is string && data.season.size() >= 1 && data.season.size() <= 30
+        && isOptionalHttpsUrl(data, 'imageUrl')
+        && isOptionalString(data, 'description', 600)
+        && data.featured is bool
+        && data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 1000
+        && data.active is bool
+        && data.createdAt is timestamp && data.createdAt <= request.time
+        && data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMatch(data) {
+      return data.title is string && data.title.size() >= 2 && data.title.size() <= 120
+        && isValidId(data.competitionId)
+        && data.competitionName is string && data.competitionName.size() >= 2 && data.competitionName.size() <= 80
+        && data.competitionCategory is string && data.competitionCategory.size() >= 1 && data.competitionCategory.size() <= 60
+        && isValidId(data.homeTeamId)
+        && data.homeTeamName is string && data.homeTeamName.size() >= 2 && data.homeTeamName.size() <= 80
+        && data.homeTeamShort is string && data.homeTeamShort.size() >= 1 && data.homeTeamShort.size() <= 12
+        && isOptionalHttpsUrl(data, 'homeLogoUrl')
+        && isOptionalString(data, 'homeColorHex', 10)
+        && isValidId(data.awayTeamId)
+        && data.awayTeamName is string && data.awayTeamName.size() >= 2 && data.awayTeamName.size() <= 80
+        && data.awayTeamShort is string && data.awayTeamShort.size() >= 1 && data.awayTeamShort.size() <= 12
+        && isOptionalHttpsUrl(data, 'awayLogoUrl')
+        && isOptionalString(data, 'awayColorHex', 10)
+        && data.homeScore is int && data.homeScore >= 0 && data.homeScore <= 99
+        && data.awayScore is int && data.awayScore >= 0 && data.awayScore <= 99
+        && data.stadium is string && data.stadium.size() >= 1 && data.stadium.size() <= 100
+        && data.matchDateText is string && data.matchDateText.size() >= 1 && data.matchDateText.size() <= 40
+        && data.kickoffTimeText is string && data.kickoffTimeText.size() >= 1 && data.kickoffTimeText.size() <= 20
+        && data.kickoffEpochMillis is int && data.kickoffEpochMillis >= 0
+        && data.durationMinutes is int && data.durationMinutes >= 30 && data.durationMinutes <= 240
+        && data.matchMinute is string && data.matchMinute.size() <= 12
+        && data.status in ['UPCOMING', 'LIVE', 'FINISHED', 'POSTPONED']
+        && isOptionalHttpsUrl(data, 'bannerUrl')
+        && isOptionalString(data, 'description', 1000)
+        && data.streamAvailable is bool
+        && data.enabled is bool
+        && data.featured is bool
+        && data.createdAt is timestamp && data.createdAt <= request.time
+        && data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidStream(data) {
+      return isValidId(data.matchId)
+        && data.streamUrl is string && data.streamUrl.size() <= 1000
+        && (data.streamUrl == '' || data.streamUrl.matches('^https://.*'))
+        && data.streamType in ['HLS', 'MP4', 'NONE']
+        && data.authorized is bool
+        && data.label is string && data.label.size() <= 80
+        && data.fallbackMessage is string && data.fallbackMessage.size() <= 200
+        && data.updatedByUid is string && data.updatedByUid.size() >= 1 && data.updatedByUid.size() <= 128
+        && data.createdAt is timestamp && data.createdAt <= request.time
+        && data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidNotification(data) {
+      return data.title is string && data.title.size() >= 2 && data.title.size() <= 120
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 500
+        && data.type in ['UPCOMING', 'STARTING', 'LIVE', 'FINISHED', 'COMPETITION']
+        && isOptionalString(data, 'matchId', 128)
+        && isOptionalString(data, 'competitionId', 128)
+        && data.targetScope in ['ALL', 'USER']
+        && isOptionalString(data, 'userId', 128)
+        && data.createdAt is timestamp && data.createdAt <= request.time
+        && data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidFavorite(data) {
+      return data.userId is string && data.userId == request.auth.uid
+        && data.targetType in ['TEAM', 'COMPETITION', 'MATCH']
+        && isValidId(data.targetId)
+        && data.targetName is string && data.targetName.size() >= 1 && data.targetName.size() <= 100
+        && data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidAdminSettings(data) {
+      return isOptionalHttpsUrl(data, 'fixturesApiBaseUrl')
+        && isOptionalHttpsUrl(data, 'liveScoresApiBaseUrl')
+        && isOptionalHttpsUrl(data, 'statsApiBaseUrl')
+        && isOptionalHttpsUrl(data, 'teamsApiBaseUrl')
+        && isOptionalHttpsUrl(data, 'competitionsApiBaseUrl')
+        && isOptionalHttpsUrl(data, 'notificationsApiBaseUrl')
+        && data.fixturesApiConfigured is bool
+        && data.liveScoresApiConfigured is bool
+        && data.statsApiConfigured is bool
+        && data.teamsApiConfigured is bool
+        && data.competitionsApiConfigured is bool
+        && data.notificationsApiConfigured is bool
+        && data.pushNotificationsEnabled is bool
+        && data.maintenanceMode is bool
+        && data.platformTagline is string && data.platformTagline.size() <= 140
+        && data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAuditLog(data) {
+      return data.actorUid is string && data.actorUid == request.auth.uid
+        && data.actorEmail is string && data.actorEmail.size() <= 160
+        && data.action is string && data.action.size() >= 2 && data.action.size() <= 80
+        && data.entityType is string && data.entityType.size() >= 2 && data.entityType.size() <= 40
+        && data.entityId is string && data.entityId.size() <= 128
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 300
+        && data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    // --- USERS (PII isolated to owner or admin) ---
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().role == 'USER'
+        && incoming().accountStatus == 'ACTIVE'
+        && incoming().keys().hasAll(['userId', 'fullName', 'username', 'email', 'emailVerified', 'accountStatus', 'role', 'notificationsEnabled', 'liveAlertsEnabled', 'upcomingAlertsEnabled', 'favoriteTeamIds', 'favoriteCompetitionIds', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['userId', 'fullName', 'username', 'email', 'emailVerified', 'photoUrl', 'accountStatus', 'role', 'notificationsEnabled', 'liveAlertsEnabled', 'upcomingAlertsEnabled', 'favoriteTeamIds', 'favoriteCompetitionIds', 'createdAt', 'updatedAt']);
+
+      allow update: if isSignedIn() && isValidId(userId) && isValidUserProfile(incoming()) && (
+        // Action: User edits own permitted profile fields only (cannot touch role/accountStatus/email)
+        (request.auth.uid == userId
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().role == existing().role
+          && incoming().accountStatus == existing().accountStatus
+          && incoming().email == existing().email
+          && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'username', 'photoUrl', 'emailVerified', 'notificationsEnabled', 'liveAlertsEnabled', 'upcomingAlertsEnabled', 'favoriteTeamIds', 'favoriteCompetitionIds', 'updatedAt']))
+        // Action: Admin manages account status only (never email/auth credentials)
+        || (isAdmin()
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['accountStatus', 'updatedAt']))
+      );
+
+      allow delete: if false;
+    }
+
+    // --- ADMINS RBAC LOOKUP ---
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isBootstrappedAdmin() && isValidId(adminUid) && isValidAdminRole(incoming())
+        && incoming().keys().hasAll(['email', 'grantedBy', 'createdAt'])
+        && incoming().keys().hasOnly(['email', 'grantedBy', 'createdAt']);
+      allow update: if false;
+      allow delete: if isBootstrappedAdmin() && isValidId(adminUid);
+    }
+
+    // --- TEAMS ---
+    match /teams/{teamId} {
+      allow get: if isSignedIn() && isValidId(teamId) && (existing().active == true || isAdmin());
+      allow list: if isAdmin() || (isSignedIn() && resource.data.active == true);
+
+      allow create: if isAdmin() && isValidId(teamId) && isValidTeam(incoming())
+        && incoming().keys().hasAll(['name', 'shortName', 'city', 'primaryColorHex', 'secondaryColorHex', 'active', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['name', 'shortName', 'city', 'stadium', 'logoUrl', 'primaryColorHex', 'secondaryColorHex', 'description', 'active', 'createdAt', 'updatedAt']);
+
+      allow update: if isAdmin() && isValidId(teamId) && isValidTeam(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'shortName', 'city', 'stadium', 'logoUrl', 'primaryColorHex', 'secondaryColorHex', 'description', 'active', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(teamId);
+    }
+
+    // --- COMPETITIONS ---
+    match /competitions/{competitionId} {
+      allow get: if isSignedIn() && isValidId(competitionId) && (existing().active == true || isAdmin());
+      allow list: if isAdmin() || (isSignedIn() && resource.data.active == true);
+
+      allow create: if isAdmin() && isValidId(competitionId) && isValidCompetition(incoming())
+        && incoming().keys().hasAll(['name', 'shortName', 'region', 'category', 'season', 'featured', 'sortOrder', 'active', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['name', 'shortName', 'region', 'category', 'season', 'imageUrl', 'description', 'featured', 'sortOrder', 'active', 'createdAt', 'updatedAt']);
+
+      allow update: if isAdmin() && isValidId(competitionId) && isValidCompetition(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'shortName', 'region', 'category', 'season', 'imageUrl', 'description', 'featured', 'sortOrder', 'active', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(competitionId);
+    }
+
+    // --- MATCHES ---
+    match /matches/{matchId} {
+      allow get: if isSignedIn() && isValidId(matchId) && (existing().enabled == true || isAdmin());
+      allow list: if isAdmin() || (isSignedIn() && resource.data.enabled == true);
+
+      allow create: if isAdmin() && isValidId(matchId) && isValidMatch(incoming())
+        && incoming().keys().hasAll(['title', 'competitionId', 'competitionName', 'competitionCategory', 'homeTeamId', 'homeTeamName', 'homeTeamShort', 'awayTeamId', 'awayTeamName', 'awayTeamShort', 'homeScore', 'awayScore', 'stadium', 'matchDateText', 'kickoffTimeText', 'kickoffEpochMillis', 'durationMinutes', 'matchMinute', 'status', 'streamAvailable', 'enabled', 'featured', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['title', 'competitionId', 'competitionName', 'competitionCategory', 'homeTeamId', 'homeTeamName', 'homeTeamShort', 'homeLogoUrl', 'homeColorHex', 'awayTeamId', 'awayTeamName', 'awayTeamShort', 'awayLogoUrl', 'awayColorHex', 'homeScore', 'awayScore', 'stadium', 'matchDateText', 'kickoffTimeText', 'kickoffEpochMillis', 'durationMinutes', 'matchMinute', 'status', 'bannerUrl', 'description', 'streamAvailable', 'enabled', 'featured', 'createdAt', 'updatedAt'])
+        && exists(/databases/$(database)/documents/competitions/$(incoming().competitionId))
+        && exists(/databases/$(database)/documents/teams/$(incoming().homeTeamId))
+        && exists(/databases/$(database)/documents/teams/$(incoming().awayTeamId));
+
+      allow update: if isAdmin() && isValidId(matchId) && isValidMatch(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'competitionId', 'competitionName', 'competitionCategory', 'homeTeamId', 'homeTeamName', 'homeTeamShort', 'homeLogoUrl', 'homeColorHex', 'awayTeamId', 'awayTeamName', 'awayTeamShort', 'awayLogoUrl', 'awayColorHex', 'homeScore', 'awayScore', 'stadium', 'matchDateText', 'kickoffTimeText', 'kickoffEpochMillis', 'durationMinutes', 'matchMinute', 'status', 'bannerUrl', 'description', 'streamAvailable', 'enabled', 'featured', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(matchId);
+    }
+
+    // --- STREAMS ---
+    match /streams/{matchId} {
+      allow get: if isSignedIn() && isValidId(matchId) && (isAdmin() || existing().authorized == true);
+      allow list: if isAdmin();
+
+      allow create: if isAdmin() && isValidId(matchId) && isValidStream(incoming())
+        && incoming().matchId == matchId
+        && incoming().keys().hasAll(['matchId', 'streamUrl', 'streamType', 'authorized', 'label', 'fallbackMessage', 'updatedByUid', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['matchId', 'streamUrl', 'streamType', 'authorized', 'label', 'fallbackMessage', 'updatedByUid', 'createdAt', 'updatedAt'])
+        && exists(/databases/$(database)/documents/matches/$(matchId));
+
+      allow update: if isAdmin() && isValidId(matchId) && isValidStream(incoming())
+        && incoming().matchId == existing().matchId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['streamUrl', 'streamType', 'authorized', 'label', 'fallbackMessage', 'updatedByUid', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(matchId);
+    }
+
+    // --- NOTIFICATIONS ---
+    match /notifications/{notificationId} {
+      allow get: if isSignedIn() && isValidId(notificationId) && (isAdmin() || existing().targetScope == 'ALL' || existing().userId == request.auth.uid);
+      allow list: if isAdmin() || (isSignedIn() && resource.data.targetScope == 'ALL') || (isSignedIn() && resource.data.userId == request.auth.uid);
+
+      allow create: if isAdmin() && isValidId(notificationId) && isValidNotification(incoming())
+        && incoming().keys().hasAll(['title', 'body', 'type', 'targetScope', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['title', 'body', 'type', 'matchId', 'competitionId', 'targetScope', 'userId', 'createdAt', 'updatedAt']);
+
+      allow update: if isAdmin() && isValidId(notificationId) && isValidNotification(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'body', 'type', 'matchId', 'competitionId', 'targetScope', 'userId', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(notificationId);
+    }
+
+    // --- FAVORITES (user-scoped) ---
+    match /favorites/{favoriteId} {
+      allow get: if isSignedIn() && isValidId(favoriteId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+
+      allow create: if isSignedIn() && isValidId(favoriteId) && isValidFavorite(incoming())
+        && incoming().keys().hasAll(['userId', 'targetType', 'targetId', 'targetName', 'createdAt'])
+        && incoming().keys().hasOnly(['userId', 'targetType', 'targetId', 'targetName', 'createdAt']);
+
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(favoriteId) && existing().userId == request.auth.uid;
+    }
+
+    // --- ADMIN SETTINGS (non-secret API integration config placeholders) ---
+    match /admin_settings/{settingId} {
+      allow get, list: if isAdmin();
+
+      allow create: if isAdmin() && isValidId(settingId) && isValidAdminSettings(incoming())
+        && incoming().keys().hasAll(['fixturesApiBaseUrl', 'liveScoresApiBaseUrl', 'statsApiBaseUrl', 'teamsApiBaseUrl', 'competitionsApiBaseUrl', 'notificationsApiBaseUrl', 'fixturesApiConfigured', 'liveScoresApiConfigured', 'statsApiConfigured', 'teamsApiConfigured', 'competitionsApiConfigured', 'notificationsApiConfigured', 'pushNotificationsEnabled', 'maintenanceMode', 'platformTagline', 'updatedAt'])
+        && incoming().keys().hasOnly(['fixturesApiBaseUrl', 'liveScoresApiBaseUrl', 'statsApiBaseUrl', 'teamsApiBaseUrl', 'competitionsApiBaseUrl', 'notificationsApiBaseUrl', 'fixturesApiConfigured', 'liveScoresApiConfigured', 'statsApiConfigured', 'teamsApiConfigured', 'competitionsApiConfigured', 'notificationsApiConfigured', 'pushNotificationsEnabled', 'maintenanceMode', 'platformTagline', 'updatedAt']);
+
+      allow update: if isAdmin() && isValidId(settingId) && isValidAdminSettings(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['fixturesApiBaseUrl', 'liveScoresApiBaseUrl', 'statsApiBaseUrl', 'teamsApiBaseUrl', 'competitionsApiBaseUrl', 'notificationsApiBaseUrl', 'fixturesApiConfigured', 'liveScoresApiConfigured', 'statsApiConfigured', 'teamsApiConfigured', 'competitionsApiConfigured', 'notificationsApiConfigured', 'pushNotificationsEnabled', 'maintenanceMode', 'platformTagline', 'updatedAt']);
+
+      allow delete: if false;
+    }
+
+    // --- AUDIT LOGS (append-only) ---
+    match /audit_logs/{logId} {
+      allow get, list: if isAdmin();
+
+      allow create: if isAdmin() && isValidId(logId) && isValidAuditLog(incoming())
+        && incoming().keys().hasAll(['actorUid', 'actorEmail', 'action', 'entityType', 'entityId', 'summary', 'createdAt'])
+        && incoming().keys().hasOnly(['actorUid', 'actorEmail', 'action', 'entityType', 'entityId', 'summary', 'createdAt']);
+
+      allow update, delete: if false;
+    }
+  }
+}
